@@ -25,13 +25,16 @@ static bool hasStart  = false;
 
 // ---------- Publish ----------
 static void publishValue(const char *name, const String &value) {
+
   if (!mqtt.connected()) return;
   String topic = String("ds/") + name;
   mqtt.publish(topic.c_str(), value.c_str());
+  
 }
 
 // ---------- Subscribe: ถูกเรียกเมื่อมีข้อความเข้ามา ----------
 static void onMessage(char *topic, byte *payload, unsigned int length) {
+
   String t = topic;           // ก๊อปออกมาก่อน เพราะ publish จะใช้บัฟเฟอร์เดียวกัน
   String value;
   for (unsigned int i = 0; i < length; i++) value += (char)payload[i];
@@ -42,6 +45,7 @@ static void onMessage(char *topic, byte *payload, unsigned int length) {
   Serial.println(value);
 
   if (t == "downlink/redirect") {       // เช่น mqtts://sgp1.blynk.cloud:8883
+
     int start = value.indexOf("://") + 3;
     int end = value.indexOf(':', start);
     if (end < 0) end = value.length();
@@ -61,10 +65,12 @@ static void onMessage(char *topic, byte *payload, unsigned int length) {
   } else if (t == "downlink/ds/" DS_START) {
     if (value.toInt() == 1) hasStart = true;
   }
+
 }
 
 // ---------- เชื่อมต่อ ----------
 static void connectMqtt() {
+
   Serial.print("MQTT connecting to ");
   Serial.println(host);
   mqtt.setServer(host, MQTT_PORT);
@@ -77,9 +83,11 @@ static void connectMqtt() {
     Serial.print("MQTT failed, state=");
     Serial.println(mqtt.state());
   }
+
 }
 
 void netBegin() {
+
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   WiFi.begin(WIFI_SSID, WIFI_PASS);   // ไม่รอ ปล่อยให้ต่อเบื้องหลัง
@@ -89,9 +97,11 @@ void netBegin() {
   mqtt.setBufferSize(512);
   mqtt.setKeepAlive(45);
   mqtt.setSocketTimeout(5);
+
 }
 
 void netLoop() {
+
   if (WiFi.status() != WL_CONNECTED) return;
 
   if (needReconnect) {
@@ -101,11 +111,18 @@ void netLoop() {
   }
 
   if (mqtt.connected()) {
-    mqtt.loop();                      // รับข้อความและรักษาการเชื่อมต่อ
+    mqtt.loop();
+
+    static unsigned long lastStatus = 0;
+    if (lastStatus == 0 || millis() - lastStatus >= STATUS_EVERY_MS) {
+      lastStatus = millis();
+      publishValue(DS_STATUS, "Online, WiFi " + String(WiFi.RSSI()) + " dBm");
+    }
   } else if (lastTry == 0 || millis() - lastTry >= MQTT_RETRY_MS) {
-    connectMqtt();                    // อาจค้างชั่วครู่ระหว่างต่อ
+    connectMqtt();
     lastTry = millis();
   }
+
 }
 
 // ---------- รับคำสั่ง ----------
@@ -152,3 +169,7 @@ void netSendPoint(float mm, int mv) {
   publishValue(DS_POS_MM, String(mm, 1));
   publishValue(DS_LIGHT_MV, String(mv));
 }
+
+// ---------- สถานะ ----------
+bool netWifiOk() { return WiFi.status() == WL_CONNECTED; }
+bool netMqttOk() { return mqtt.connected(); }

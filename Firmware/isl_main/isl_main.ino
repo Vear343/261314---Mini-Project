@@ -8,6 +8,7 @@
 #include "led.h"
 #include "sensor.h"
 #include "net.h"
+#include "display.h"
 
 const unsigned long FADE_MS  = 5;     // เปลี่ยน duty 1 ก้าวทุก 5 ms -> ครึ่งรอบ ~1.3 s
 const unsigned long PRINT_MS = 200;   // พิมพ์ค่า duty ทุก 200 ms (เฉพาะโหมด fade)
@@ -16,6 +17,11 @@ bool fading = true;
 int  dir = 1;                         // +1 สว่างขึ้น, -1 หรี่ลง
 unsigned long preFade = 0;
 unsigned long prePrint = 0;
+
+// ตัวแปรด้านบน (นอกฟังก์ชัน)
+int   lastMv   = 0;
+float posMm    = -1;     // -1 = ยังไม่มีข้อมูล
+float targetMm = -1;
 
 void handleSerial() {
   if (!Serial.available()) return;
@@ -42,6 +48,7 @@ void setup() {
   ledBegin();
   sensorBegin();
   netBegin();
+  displayBegin();
   // LED test terminal
   Serial.println("LED test ready. Type 0-255 for fixed duty, f for fade.");
 }
@@ -60,6 +67,9 @@ void loop() {
   if (netGetFade(on)) { 
     fading = on; 
     }
+  if (netGetTarget(targetMm)) {
+// stepperMoveTo(targetMm);   // เปิดเมื่อโค้ดเพื่อนเสร็จ
+}
 //-------------------------------
 
    if (fading && now - preFade >= FADE_MS) {
@@ -75,10 +85,13 @@ void loop() {
      prePrint = now;
      int raw = sensorReadAvg();
      int mv  = sensorReadMv();
+     lastMv = mv;                 // เก็บไว้ให้จอใช้
      Serial.print("duty:");  Serial.print(ledGetDuty());
      Serial.print(",raw:");  Serial.print(raw);
      Serial.print(",mV:");   Serial.print(mv);
      if (sensorIsSaturated(raw)) Serial.print("  SATURATED");
      Serial.println();
    }
+
+  displayUpdate(lastMv, ledGetDuty(), fading, posMm, targetMm, netWifiOk(), netMqttOk());
 }

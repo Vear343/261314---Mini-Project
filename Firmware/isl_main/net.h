@@ -20,3 +20,7 @@ bool netGetStart();              // กดปุ่มเริ่มวัด
 void netClearResults();                // เรียกก่อนเริ่มวัดรอบใหม่
 void netSendPosition(float mm);        // ระยะปัจจุบัน
 void netSendPoint(float mm, int mv);   // ผลวัด 1 จุด (เว้นอย่างน้อย 1 วินาทีต่อจุด)
+
+// ---------- สถานะ ----------
+bool netWifiOk();
+bool netMqttOk();

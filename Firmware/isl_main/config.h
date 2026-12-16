@@ -27,8 +27,18 @@
 #define DS_FADE          "Fade"
 #define DS_TARGET_MM     "Target mm"
 #define DS_START         "Start"
-
 // publish (ส่งค่า)      : ds/<ชื่อ>
 #define DS_POS_MM        "Position mm"
 #define DS_LIGHT_MV      "Light mV"
 #define DS_TABLE         "Table"
+// เช็คสถานะ wifi ขึ้น Blynk IoT (ส่งค่า)
+#define DS_STATUS        "Status"
+#define STATUS_EVERY_MS  30000   // ส่งทุก 30 วินาที
+
+// ---------- จอ LCD GMT020-02 (ST7789V, SPI) ----------
+#define PIN_TFT_SCLK     18      // ขา SCL บนจอ
+#define PIN_TFT_MOSI     13      // ขา SDA บนจอ
+#define PIN_TFT_RST      25
+#define PIN_TFT_DC       26
+#define PIN_TFT_CS       27
+#define TFT_REFRESH_MS   500     // อัปเดตจอทุก 0.5 วินาที
