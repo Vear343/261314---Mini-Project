@@ -15,3 +15,20 @@
 #define LDR_Sensor          34
 #define SENSOR_AVG_SAMPLES  32    // จำนวนครั้งที่เฉลี่ยต่อหนึ่งค่า
 #define SENSOR_SAT_RAW      4000  // raw (0-4095) ที่ถือว่าใกล้อิ่มตัว
+
+// ---------- MQTT (Blynk) ----------
+#define MQTT_HOST        "blynk.cloud"
+#define MQTT_PORT        8883            // MQTT แบบเข้ารหัส (TLS)
+#define MQTT_RETRY_MS    5000            // หลุดแล้วลองต่อใหม่ทุก 5 วินาที
+
+// ชื่อต้องตรงกับ DATASTREAM NAME ใน Blynk ทุกตัวอักษร
+// subscribe (รับคำสั่ง) : downlink/ds/<ชื่อ>
+#define DS_LED_DUTY      "LED Duty"
+#define DS_FADE          "Fade"
+#define DS_TARGET_MM     "Target mm"
+#define DS_START         "Start"
+
+// publish (ส่งค่า)      : ds/<ชื่อ>
+#define DS_POS_MM        "Position mm"
+#define DS_LIGHT_MV      "Light mV"
+#define DS_TABLE         "Table"
