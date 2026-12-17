@@ -11,10 +11,23 @@
 #define LED_PWM_FREQ_HZ  20000   // 20 kHz: สูงพอที่เซ็นเซอร์จะไม่เห็นริปเปิล
 #define LED_MAX_DUTY     255     // PWM 8 บิต (0-255)
 
-// LDR sensor
+// ---------- LDR sensor ----------
 #define LDR_Sensor          34
 #define SENSOR_AVG_SAMPLES  32    // จำนวนครั้งที่เฉลี่ยต่อหนึ่งค่า
 #define SENSOR_SAT_RAW      4000  // raw (0-4095) ที่ถือว่าใกล้อิ่มตัว
+
+// ---------- Stepper Motor ----------
+#define STEP_IN1    19
+#define STEP_IN2    18
+#define STEP_IN3    5
+#define STEP_IN4    17
+#define limit_swch  35
+
+// --------- Calibrate Stepper Motor ---------
+#define STEPS_PER_MM        128.0f  // ก้าวต่อมิล
+#define MAX_MM              300.0f  // ระยะปลายราง
+#define HOMING_SPD          300     // ความเร็วตอนวิ่งหา limit switch
+#define STEPPER_INVERT_DIR  false   // กลับทิศการหมุน
 
 // ---------- MQTT (Blynk) ----------
 #define MQTT_HOST        "blynk.cloud"
