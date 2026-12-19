@@ -7,10 +7,12 @@
 void stepperBegin();                // ตั้งค่าความเร็วและความเร่งของ stepper motor
 long mmToStep(float mm);            // แปลงความระยะที่ต้องการหน่วย mm เป็นจำนวน step
 void moveToOrigin();                // กลับสู่ตำแหน่ง 0 mm 
-void stepperSetZero();              // ตั้งตำแหน่งปัจจุบันเป็น 0 mm ด้วยมือ (ใช้เมื่อยังไม่มีสวิตช์)
 void stepperMoveTo(float position); // หมุน stepper ไปยังระยะที่ต้องการ 
 void stepperStop();                 // หยุดโดยชะลอความเร็ว (ใช้เป็นปุ่ม Stop)
 void stepperUpdate();               // Update สถานะของ Stepper motor
 bool stepperBusy();                 // true = กำลังเดินหรือกำลัง homing
 bool stepperHomed();                // true = รู้ตำแหน่ง 0 แล้ว
 float stepperPositionMM();          // ตำแหน่งปัจจุบันเป็น mm
+
+// TEST
+void stepperSetZero();              // ตั้งตำแหน่งปัจจุบันเป็น 0 mm ด้วยมือ (ใช้เมื่อยังไม่มีสวิตช์)

@@ -6,18 +6,18 @@
 // ใช้ออบเจ็กต์เดียวเท่านั้น (สองออบเจ็กต์ที่คุมพินชุดเดียวกันจะนับตำแหน่งแยกกันและเพี้ยน)
 // ลำดับพิน (IN1, IN4, IN2, IN3) ตามที่ใช้อยู่ สลับสองตัวแรกเมื่อต้องการกลับทิศ
 static AccelStepper stepper1(AccelStepper::FULL4WIRE,
-                             STEPPER_INVERT_DIR ? STEP_IN4 : STEP_IN1,
-                             STEPPER_INVERT_DIR ? STEP_IN1 : STEP_IN4,
-                             STEP_IN2, STEP_IN3);
+                             STEPPER_INVERT_DIR ? STEP_IN3 : STEP_IN1,
+                             STEPPER_INVERT_DIR ? STEP_IN1 : STEP_IN3,
+                             STEP_IN2, STEP_IN4);
 
 static bool At_target = false;
 static bool homing = false;
 static bool homed = false;
 
 void stepperBegin(){
-  stepper1.setMaxSpeed(800);
+  stepper1.setMaxSpeed(600);
   stepper1.setAcceleration(400);
-  pinMode(limit_swch, INPUT_PULLUP);
+  pinMode(limit_swch, INPUT);
 }
 
 long mmToStep(float mm){

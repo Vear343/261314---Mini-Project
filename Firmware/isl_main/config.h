@@ -15,6 +15,8 @@
 #define LDR_Sensor          34
 #define SENSOR_AVG_SAMPLES  32    // จำนวนครั้งที่เฉลี่ยต่อหนึ่งค่า
 #define SENSOR_SAT_RAW      4000  // raw (0-4095) ที่ถือว่าใกล้อิ่มตัว
+#define SENSOR_SAMPLE_US    1000   // ช่วงห่างระหว่างตัวอย่าง = 1 ms -> Fs = 1 kHz
+#define SENSOR_AVG_SAMPLES  32     // เฉลี่ย 32 ตัวอย่าง -> หน้าต่าง 32 ms
 
 // ---------- Stepper Motor ----------
 #define STEP_IN1    19
@@ -27,7 +29,7 @@
 #define STEPS_PER_MM        128.0f  // ก้าวต่อมิล
 #define MAX_MM              300.0f  // ระยะปลายราง
 #define HOMING_SPD          300     // ความเร็วตอนวิ่งหา limit switch
-#define STEPPER_INVERT_DIR  false   // กลับทิศการหมุน
+#define STEPPER_INVERT_DIR  true   // กลับทิศการหมุน
 
 // ---------- MQTT (Blynk) ----------
 #define MQTT_HOST        "blynk.cloud"
@@ -49,7 +51,7 @@
 #define STATUS_EVERY_MS  30000   // ส่งทุก 30 วินาที
 
 // ---------- จอ LCD GMT020-02 (ST7789V, SPI) ----------
-#define PIN_TFT_SCLK     18      // ขา SCL บนจอ
+#define PIN_TFT_SCLK     14      // ขา SCL บนจอ
 #define PIN_TFT_MOSI     13      // ขา SDA บนจอ
 #define PIN_TFT_RST      25
 #define PIN_TFT_DC       26
