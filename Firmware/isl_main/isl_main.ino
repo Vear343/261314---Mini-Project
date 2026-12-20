@@ -63,11 +63,12 @@ void enterState(State s) {
 
   switch (s) {
     case S_HOMING:
-      moveToOrigin();                        // เริ่มวิ่งถอยหาสวิตช์
+      targetMm = -1;                  // จอแสดง Homing... แล้วเป็น -- หลัง homed
+      moveToOrigin();                 // เริ่มวิ่งถอยหาสวิตช์
       break;
     case S_MOVE:
       targetMm = pointMm(pointIdx);
-      stepperMoveTo(targetMm);               // สั่งไปจุดที่ pointIdx
+      stepperMoveTo(targetMm);        // สั่งไปจุดที่ pointIdx
       Serial.printf("point %d/%d -> %.1f mm\n", pointIdx + 1, NUM_POINTS, targetMm);
       break;
     default:
@@ -237,5 +238,5 @@ void loop() {
   posMm = stepperHomed() ? stepperPositionMM() : -1;   // -1 = ยังไม่รู้ตำแหน่ง (จอแสดง --)
   measureLoop();
 
-  displayUpdate(lastMv, ledGetDuty(), posMm, targetMm, netWifiOk(), netMqttOk());
-}
+  displayUpdate(lastMv, ledGetDuty(), posMm, targetMm,
+                state == S_HOMING, netWifiOk(), netMqttOk());}

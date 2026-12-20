@@ -28,6 +28,11 @@ static void printMm(int row, float mm) {
   printValue(row, buf, ST77XX_WHITE);
 }
 
+static void printTarget(int row, float mm, bool homing) {
+  if (homing) printValue(row, "Homing...", ST77XX_YELLOW);
+  else        printMm(row, mm);
+}
+
 // สถานะ Wi-Fi และ MQTT อยู่บรรทัดเดียวกัน เช่น "WiFi OK  MQTT --" (ตัวอักษรเล็กลงให้พอดีจอ)
 static void printNetwork(int row, bool wifiOk, bool mqttOk) {
   tft.setTextSize(2);
@@ -62,7 +67,7 @@ void displayBegin() {
 
 void displayUpdate(int mv, int duty,
                    float posMm, float targetMm,
-                   bool wifiOk, bool mqttOk) {
+                   bool homing ,bool wifiOk, bool mqttOk) {
   static unsigned long last = 0;
   if (millis() - last < TFT_REFRESH_MS) return;
   last = millis();
@@ -75,6 +80,6 @@ void displayUpdate(int mv, int duty,
   printValue(1, buf, ST77XX_WHITE);
 
   printMm(2, posMm);
-  printMm(3, targetMm);
+  printTarget(3, targetMm, homing);
   printNetwork(4, wifiOk, mqttOk);
 }
