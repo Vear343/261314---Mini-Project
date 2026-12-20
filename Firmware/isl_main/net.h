@@ -12,7 +12,6 @@ void netLoop();
 // ---------- รับคำสั่ง ----------
 // คืน true "ครั้งเดียว" เมื่อมีคำสั่งใหม่จาก dashboard
 bool netGetDuty(int &duty);      // ความสว่าง LED 0-255
-bool netGetFade(bool &on);       // เปิด/ปิดโหมด fade
 bool netGetTarget(float &mm);    // ระยะที่ต้องการให้สเต็ปเปอร์ไป
 bool netGetStart();              // กดปุ่มเริ่มวัด
 

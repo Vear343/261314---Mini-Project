@@ -40,7 +40,6 @@
 // ชื่อต้องตรงกับ DATASTREAM NAME ใน Blynk ทุกตัวอักษร
 // subscribe (รับคำสั่ง) : downlink/ds/<ชื่อ>
 #define DS_LED_DUTY      "LED Duty"
-#define DS_FADE          "Fade"
 #define DS_TARGET_MM     "Target mm"
 #define DS_START         "Start"
 // publish (ส่งค่า)      : ds/<ชื่อ>
