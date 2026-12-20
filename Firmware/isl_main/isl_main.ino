@@ -241,5 +241,15 @@ void loop() {
   posMm = stepperHomed() ? stepperPositionMM() : -1;   // -1 = ยังไม่รู้ตำแหน่ง (จอแสดง --)
   measureLoop();
 
+  // ส่งตำแหน่งขึ้น Blynk เมื่อเปลี่ยน (ระหว่างวิ่งส่งทุก 1 วินาที, พอหยุดส่งค่าสุดท้ายทันที)
+  static float lastSentPos = -999;
+  static unsigned long lastPosSend = 0;
+  bool posChanged = (posMm >= 0) && (fabs(posMm - lastSentPos) >= 0.1f);
+  if (posChanged && (!stepperBusy() || now - lastPosSend >= 1000)) {
+    lastSentPos = posMm;
+    lastPosSend = now;
+    netSendPosition(posMm);
+  }
+
   displayUpdate(lastMv, ledGetDuty(), posMm, targetMm,
                 state == S_HOMING, netWifiOk(), netMqttOk());}
