@@ -16,10 +16,17 @@ const unsigned long FADE_MS  = 5;     // เปลี่ยน duty 1 ก้า�
 const unsigned long PRINT_MS = 200;   // พิมพ์ค่า duty ทุก 200 ms
 
 // ---------- ค่าตั้งของการวัด (ปรับให้เข้ากับรางจริง) ----------
-const float POINTS_MM[] = {50, 75, 100, 125, 150, 200, 250, 300};   // ระยะที่จะวัด (mm จากสวิตช์)
-const int   NUM_POINTS  = sizeof(POINTS_MM) / sizeof(POINTS_MM[0]);
-const int   MEASURE_DUTY = 255;           // ความสว่าง LED ตอนวัด (คงที่ทุกจุด)
-const unsigned long SETTLE_MS = 1000;     // รอหลังมอเตอร์หยุด ให้ฐานนิ่ง (และเว้น >= 1 s ต่อจุดให้ netSendPoint)
+const float START_MM = MIN_MM;    // เริ่มที่ตำแหน่ง home
+const float END_MM   = MAX_MM;    // จบที่ปลายราง
+const float STEP_MM  = 5;         // วัดทุกกี่ mm
+
+const int MEASURE_DUTY = 255;          // ความสว่าง LED ตอนวัด (คงที่ทุกจุด)
+const unsigned long SETTLE_MS = 1000;  // รอหลังมอเตอร์หยุด ให้ฐานนิ่ง
+
+// จำนวนจุด = ปัดลง ((END - START) / STEP) + 1  (บวก 0.001 กันค่า float คลาดเคลื่อนเช่น 47.9999)
+const int NUM_POINTS = (int)((END_MM - START_MM) / STEP_MM + 0.001f) + 1;
+
+float pointMm(int i) { return START_MM + i * STEP_MM; }
 
 // ---------- ตัวแปรของโหมด fade และค่าเซ็นเซอร์ ----------
 bool fading = true;
@@ -63,7 +70,7 @@ void enterState(State s) {
       moveToOrigin();                        // เริ่มวิ่งถอยหาสวิตช์
       break;
     case S_MOVE:
-      targetMm = POINTS_MM[pointIdx];
+      targetMm = pointMm(pointIdx);
       stepperMoveTo(targetMm);               // สั่งไปจุดที่ pointIdx
       Serial.printf("point %d/%d -> %.1f mm\n", pointIdx + 1, NUM_POINTS, targetMm);
       break;
@@ -84,7 +91,7 @@ void handleSerial() {
     // (ให้สถานะ IDLE ใน measureLoop() ตัดสินเองว่าเริ่มได้ไหม เช่น ต้อง homed แล้ว)
     startRequested = true;
   } else if (s.equalsIgnoreCase("h")) {
-    // homing ใหม่: วิ่งถอยหา limit switch แล้วตั้งตำแหน่งเป็น 0 mm
+    // homing ใหม่: วิ่งถอยหา limit switch แล้วตั้งตำแหน่งเป็น home (MIN_MM)
     // ใช้เมื่อ homing ล้มเหลวหรืออยากเริ่มนับตำแหน่งใหม่ ทำได้เฉพาะตอน IDLE กันชนกับการวัด
     if (state == S_IDLE) enterState(S_HOMING);
     else Serial.println("homing ได้เฉพาะตอน IDLE");
@@ -102,8 +109,8 @@ void handleSerial() {
     // ระหว่างวัดล็อก LED ไว้ ปฏิเสธคำสั่ง f และตัวเลข เพื่อให้ความสว่างคงที่ทุกจุด
     Serial.println("busy: กำลังวัด (x = หยุด)");
   } else if (s[0] == 'g' || s[0] == 'G') {
-    // g <mm>: เลื่อนรางไปยังระยะที่ต้องการ เช่น "g 120" หรือ "g120" (ระยะวัดจากตำแหน่ง 0 ที่สวิตช์)
-    // ต้องอยู่ IDLE และ homing แล้ว เพราะตำแหน่ง 0 mm ต้องเป็นจุดจริงบนราง
+    // g <mm>: เลื่อนรางไปยังระยะที่ต้องการ เช่น "g 120" หรือ "g120" (ระยะวัดจากตำแหน่ง home (MIN_MM) ที่สวิตช์)
+    // ต้องอยู่ IDLE และ homing แล้ว เพราะตำแหน่ง home (MIN_MM) ต้องเป็นจุดจริงบนราง
     String arg = s.substring(1);
     arg.trim();
     if (arg.length() == 0) {
@@ -112,8 +119,8 @@ void handleSerial() {
       Serial.println("ไปยังระยะได้เฉพาะตอน IDLE และ homing แล้ว");
     } else {
       float mm = arg.toFloat();
-      if (mm < 0 || mm > MAX_MM) {           // ปฏิเสธค่านอกช่วง ไม่แอบตัดค่าให้ (กันเข้าใจผิดว่าไปถึงแล้ว)
-        Serial.printf("ระยะต้องอยู่ระหว่าง 0-%.0f mm\n", MAX_MM);
+      if (mm < MIN_MM || mm > MAX_MM) {           // ปฏิเสธค่านอกช่วง ไม่แอบตัดค่าให้ (กันเข้าใจผิดว่าไปถึงแล้ว)
+        Serial.printf("ระยะต้องอยู่ระหว่าง %.0f-%.0f mm\n", MIN_MM, MAX_MM);
       } else {
         targetMm = mm;
         stepperMoveTo(targetMm);
@@ -214,7 +221,7 @@ void loop() {
   if (netGetDuty(duty) && !lock) { fading = false; ledSetDuty(duty); }
   if (netGetFade(on)   && !lock) { fading = on; }
   if (netGetTarget(mm) && state == S_IDLE && stepperHomed()) {
-    targetMm = mm;
+    targetMm = constrain(mm, MIN_MM, MAX_MM);
     stepperMoveTo(targetMm);                 // เลื่อนรางมือจาก dashboard (เฉพาะตอน IDLE)
   }
   startCmd = netGetStart() || startRequested;

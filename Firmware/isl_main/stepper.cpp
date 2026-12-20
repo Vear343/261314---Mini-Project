@@ -16,7 +16,7 @@ static bool homed = false;
 
 void stepperBegin(){
   stepper1.setMaxSpeed(600);
-  stepper1.setAcceleration(400);
+  stepper1.setAcceleration(200);
   pinMode(limit_swch, INPUT);
 }
 
@@ -39,7 +39,7 @@ void stepperSetZero(){
 
 void stepperMoveTo(float mm){
   if (homing) return; // กำลังกลับ home อยู่
-  long target = mmToStep(constrain(mm, 0.0f, MAX_MM));
+  long target = mmToStep(constrain(mm, MIN_MM, MAX_MM));
   if (target == stepper1.targetPosition()) return;  // จุดหมายเดิม ไม่ต้องทำอะไร
   At_target = false;
   stepper1.moveTo(target);
@@ -59,12 +59,12 @@ void stepperStop(){
 void stepperUpdate(){
   if (homing){
     if (digitalRead(limit_swch) == LOW){ // ชนสวิตช์แล้ว
-      stepper1.setCurrentPosition(0);
+      stepper1.setCurrentPosition(mmToStep(MIN_MM));
       homing = false;
       homed = true;
       stepper1.disableOutputs();
       At_target = true;
-      Serial.println("Homed: positon = 0mm");
+      Serial.println("Homed: positon = 60mm");
     }else if (stepper1.currentPosition() < -mmToStep(MAX_MM + 20)){
       homing = false; // วิ่งไกลเกินรางแล้วยังไม่เจอสวิตช์
       stepper1.disableOutputs();

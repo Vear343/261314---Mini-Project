@@ -26,10 +26,11 @@
 #define limit_swch  35
 
 // --------- Calibrate Stepper Motor ---------
-#define STEPS_PER_MM        128.0f  // ก้าวต่อมิล
-#define MAX_MM              300.0f  // ระยะปลายราง
-#define HOMING_SPD          300     // ความเร็วตอนวิ่งหา limit switch
-#define STEPPER_INVERT_DIR  true   // กลับทิศการหมุน
+#define STEPS_PER_MM        256.0f  // ก้าวต่อมิล
+#define MAX_MM              200.0f  // ระยะปลายราง
+#define MIN_MM              60.0f   // ระยะ
+#define HOMING_SPD          400     // ความเร็วตอนวิ่งหา limit switch
+#define STEPPER_INVERT_DIR  true    // กลับทิศการหมุน
 
 // ---------- MQTT (Blynk) ----------
 #define MQTT_HOST        "blynk.cloud"
