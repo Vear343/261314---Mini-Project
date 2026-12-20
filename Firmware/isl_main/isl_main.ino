@@ -2,7 +2,7 @@
 // หน้าที่ : โปรแกรมหลักของโปรเจกต์ควบคุมลำดับการวัด (state machine)
 //         โดยเรียกใช้โมดูลอื่น
 // หมายเหตุ: ห้ามใช้ delay() ให้ใช้ millis() เพื่อไม่ให้ MQTT หลุด
-// คำสั่ง Serial : 0-255 ตั้ง duty, f = fade, s = เริ่มวัด, h = homing ใหม่, x = หยุดวัดกลางคัน
+// คำสั่ง Serial : 0-255 ตั้ง duty, s = เริ่มวัด, h = homing ใหม่, x = หยุดวัดกลางคัน
 // ============================================================
 
 #include "config.h"
@@ -12,7 +12,6 @@
 #include "net.h"
 #include "display.h"
 
-const unsigned long FADE_MS  = 5;     // เปลี่ยน duty 1 ก้าวทุก 5 ms -> ครึ่งรอบ ~1.3 s
 const unsigned long PRINT_MS = 200;   // พิมพ์ค่า duty ทุก 200 ms
 
 // ---------- ค่าตั้งของการวัด (ปรับให้เข้ากับรางจริง) ----------
@@ -28,10 +27,7 @@ const int NUM_POINTS = (int)((END_MM - START_MM) / STEP_MM + 0.001f) + 1;
 
 float pointMm(int i) { return START_MM + i * STEP_MM; }
 
-// ---------- ตัวแปรของโหมด fade และค่าเซ็นเซอร์ ----------
-bool fading = true;
-int  dir = 1;                         // +1 สว่างขึ้น, -1 หรี่ลง
-unsigned long preFade = 0;
+// ---------- ตัวแปรของค่าเซ็นเซอร์ ----------
 unsigned long prePrint = 0;
 
 int   lastMv   = 0;   // mV เฉลี่ยล่าสุดจากเซ็นเซอร์ (จอและ Serial ใช้ค่านี้)
@@ -101,12 +97,11 @@ void handleSerial() {
     if (measuring()) {
       stepperStop();
       ledSetDuty(0);
-      fading = false;
       enterState(S_IDLE);
       Serial.println("aborted");
     }
   } else if (measuring()) {
-    // ระหว่างวัดล็อก LED ไว้ ปฏิเสธคำสั่ง f และตัวเลข เพื่อให้ความสว่างคงที่ทุกจุด
+    // ระหว่างวัดล็อก LED ไว้ ปฏิเสธคำสั่งตัวเลข เพื่อให้ความสว่างคงที่ทุกจุด
     Serial.println("busy: กำลังวัด (x = หยุด)");
   } else if (s[0] == 'g' || s[0] == 'G') {
     // g <mm>: เลื่อนรางไปยังระยะที่ต้องการ เช่น "g 120" หรือ "g120" (ระยะวัดจากตำแหน่ง home (MIN_MM) ที่สวิตช์)
@@ -127,18 +122,13 @@ void handleSerial() {
         Serial.printf("go to %.1f mm\n", targetMm);
       }
     }
-  } else if (s.equalsIgnoreCase("f")) {
-    // โหมด fade: LED สว่างขึ้นลงเอง (ใช้ตรวจว่า PWM และ MOSFET ทำงาน)
-    fading = true;
-    Serial.println("mode: fade");
   } else if (isDigit(s[0])) {
-    // ตัวเลข 0-255: ปิด fade แล้วตั้ง duty ตรง ๆ (ledSetDuty จะตัดค่านอกช่วงให้เอง)
-    fading = false;
+    // ตัวเลข 0-255: ตั้ง duty ตรง ๆ (ledSetDuty จะตัดค่านอกช่วงให้เอง)
     ledSetDuty(s.toInt());
-    Serial.print("mode: manual, duty=");
+    Serial.print("duty=");
     Serial.println(ledGetDuty());
   } else {
-    Serial.println("unknown command (0-255, f, s, h, x, g <mm>)");
+    Serial.println("unknown command (0-255, s, h, x, g <mm>)");
   }
 }
 
@@ -160,7 +150,6 @@ void measureLoop() {
           Serial.println("เริ่มไม่ได้: ยังไม่ได้ homing");
         } else {
           pointIdx = 0;
-          fading = false;
           ledSetDuty(MEASURE_DUTY);          // ล็อกความสว่างให้คงที่ตลอดการวัด
           netClearResults();                 // ล้างตารางบน dashboard
           enterState(S_MOVE);
@@ -205,7 +194,7 @@ void setup() {
   netBegin();
   displayBegin();
   enterState(S_HOMING);
-  Serial.println("Ready. 0-255 = duty, f = fade, s = start, h = home, x = abort");
+  Serial.println("Ready. 0-255 = duty, s = start, h = home, x = abort");
 }
 
 void loop() {
@@ -216,25 +205,15 @@ void loop() {
 
   // ---------- คำสั่งจาก Blynk ----------
   netLoop();
-  int duty; bool on; float mm;
+  int duty; float mm;
   bool lock = measuring();                   // ช่วงวัดไม่รับคำสั่งเปลี่ยน LED (แต่ยังต้องอ่านทิ้ง ไม่งั้นค้างคิว)
-  if (netGetDuty(duty) && !lock) { fading = false; ledSetDuty(duty); }
-  if (netGetFade(on)   && !lock) { fading = on; }
+  if (netGetDuty(duty) && !lock) { ledSetDuty(duty); }
   if (netGetTarget(mm) && state == S_IDLE && stepperHomed()) {
     targetMm = constrain(mm, MIN_MM, MAX_MM);
     stepperMoveTo(targetMm);                 // เลื่อนรางมือจาก dashboard (เฉพาะตอน IDLE)
   }
   startCmd = netGetStart() || startRequested;
   startRequested = false;
-
-  // ---------- fade LED (ไม่ทำงานตอนวัด) ----------
-  if (fading && !lock && now - preFade >= FADE_MS) {
-    preFade = now;
-    int d = ledGetDuty() + dir;
-    if (d >= LED_MAX_DUTY) { d = LED_MAX_DUTY; dir = -1; }
-    if (d <= 0)            { d = 0;            dir = 1;  }
-    ledSetDuty(d);
-  }
 
   // ---------- เซ็นเซอร์ ----------
   // main เป็นที่เดียวที่เรียก sensorGetMv() (ล้างแฟลก fresh) แล้วแจ้งสถานะอื่นผ่าน newSample
@@ -258,5 +237,5 @@ void loop() {
   posMm = stepperHomed() ? stepperPositionMM() : -1;   // -1 = ยังไม่รู้ตำแหน่ง (จอแสดง --)
   measureLoop();
 
-  displayUpdate(lastMv, ledGetDuty(), fading, posMm, targetMm, netWifiOk(), netMqttOk());
+  displayUpdate(lastMv, ledGetDuty(), posMm, targetMm, netWifiOk(), netMqttOk());
 }

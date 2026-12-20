@@ -8,4 +8,4 @@
 void displayBegin();
 
 // posMm, targetMm: ใส่ค่าติดลบถ้ายังไม่มีข้อมูล จอจะแสดง --
-void displayUpdate(int mv, int duty, bool fading, float posMm, float targetMm, bool wifiOk, bool mqttOk);
+void displayUpdate(int mv, int duty, float posMm, float targetMm, bool wifiOk, bool mqttOk);

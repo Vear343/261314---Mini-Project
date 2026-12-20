@@ -15,11 +15,9 @@ static unsigned long lastTry = 0;
 
 // คำสั่งล่าสุดที่รอให้ main มารับ
 static int   newDuty   = 0;
-static bool  newFade   = false;
 static float newTarget = 0;
 
 static bool hasDuty   = false;
-static bool hasFade   = false;
 static bool hasTarget = false;
 static bool hasStart  = false;
 
@@ -54,11 +52,6 @@ static void onMessage(char *topic, byte *payload, unsigned int length) {
   } else if (t == "downlink/ds/" DS_LED_DUTY) {
     newDuty = value.toInt();
     hasDuty = true;
-    hasFade = false;                    // เลื่อน slider = เข้าโหมด manual
-    publishValue(DS_FADE, "0");         // ให้สวิตช์ fade บนแอปปิดตาม
-  } else if (t == "downlink/ds/" DS_FADE) {
-    newFade = (value.toInt() == 1);
-    hasFade = true;
   } else if (t == "downlink/ds/" DS_TARGET_MM) {
     newTarget = value.toFloat();
     hasTarget = true;
@@ -130,13 +123,6 @@ bool netGetDuty(int &duty) {
   if (!hasDuty) return false;
   duty = newDuty;
   hasDuty = false;
-  return true;
-}
-
-bool netGetFade(bool &on) {
-  if (!hasFade) return false;
-  on = newFade;
-  hasFade = false;
   return true;
 }
 
