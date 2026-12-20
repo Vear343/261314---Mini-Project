@@ -183,8 +183,7 @@ void measureLoop() {
       ledSetDuty(0);
       Serial.println("วัดครบทุกจุด -> กลับจุดเริ่มต้น");
       targetMm = MIN_MM;
-      stepperMoveTo(targetMm);   // วิ่งกลับแบบนุ่มนวล ไม่กระชาก
-      enterState(S_IDLE);
+      enterState(S_HOMING);
       break;
   }
 }
