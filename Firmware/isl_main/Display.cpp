@@ -39,12 +39,12 @@ static void printNetwork(int row, bool wifiOk, bool mqttOk) {
   tft.setCursor(10, 4 + row * ROW_H + 22);
 
   tft.setTextColor(ST77XX_WHITE, ST77XX_BLACK);
-  tft.print("WiFi : ");
+  tft.print("WiFi: ");
   tft.setTextColor(wifiOk ? ST77XX_GREEN : ST77XX_RED, ST77XX_BLACK);
   tft.print(wifiOk ? "OK" : "--");
 
   tft.setTextColor(ST77XX_WHITE, ST77XX_BLACK);
-  tft.print("  MQTT : ");
+  tft.print("  MQTT: ");
   tft.setTextColor(mqttOk ? ST77XX_GREEN : ST77XX_RED, ST77XX_BLACK);
   tft.print(mqttOk ? "OK" : "--");
 }
