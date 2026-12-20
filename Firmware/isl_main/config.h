@@ -16,7 +16,6 @@
 #define SENSOR_AVG_SAMPLES  32    // จำนวนครั้งที่เฉลี่ยต่อหนึ่งค่า
 #define SENSOR_SAT_RAW      4000  // raw (0-4095) ที่ถือว่าใกล้อิ่มตัว
 #define SENSOR_SAMPLE_US    1000   // ช่วงห่างระหว่างตัวอย่าง = 1 ms -> Fs = 1 kHz
-#define SENSOR_AVG_SAMPLES  32     // เฉลี่ย 32 ตัวอย่าง -> หน้าต่าง 32 ms
 
 // ---------- Stepper Motor ----------
 #define STEP_IN1    19
