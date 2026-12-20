@@ -57,3 +57,4 @@
 #define PIN_TFT_DC       26
 #define PIN_TFT_CS       27
 #define TFT_REFRESH_MS   500     // อัปเดตจอทุก 0.5 วินาที
+#define TFT_ROTATION     0       // 0 = แนวตั้ง, 2 = แนวตั้งกลับหัว (หมุนจอ 180 องศา)

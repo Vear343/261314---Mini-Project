@@ -7,12 +7,16 @@
 
 static Adafruit_ST7789 tft(&SPI, PIN_TFT_CS, PIN_TFT_DC, PIN_TFT_RST);
 
+// แนวตั้ง 240x320: แต่ละรายการมีป้ายชื่ออยู่บน ค่าตัวใหญ่อยู่ล่าง
+static const int ROW_H = 52;   // ความสูงต่อรายการ (6 รายการ x 52 = 312 พิกเซล)
+
 // พิมพ์ค่าทับที่เดิม พื้นหลังดำและเติมช่องว่างจนครบ 10 ตัว จอจึงไม่กะพริบ
 static void printValue(int row, const char *text, uint16_t color) {
   char buf[12];
   snprintf(buf, sizeof(buf), "%-10s", text);
+  tft.setTextSize(3);
   tft.setTextColor(color, ST77XX_BLACK);
-  tft.setCursor(140, 20 + row * 36);
+  tft.setCursor(10, 4 + row * ROW_H + 18);
   tft.print(buf);
 }
 
@@ -26,15 +30,15 @@ static void printMm(int row, float mm) {
 void displayBegin() {
   SPI.begin(PIN_TFT_SCLK, -1, PIN_TFT_MOSI, PIN_TFT_CS);  // กำหนดขา SPI เอง
   tft.init(240, 320);
-  tft.setRotation(1);                  // แนวนอน 320x240
+  tft.setRotation(TFT_ROTATION);       // แนวตั้ง 240x320
   tft.fillScreen(ST77XX_BLACK);
-  tft.setTextSize(2);
-  tft.setTextColor(ST77XX_CYAN, ST77XX_BLACK);
 
   // ป้ายชื่อ วาดครั้งเดียว
   const char *labels[] = {"Light", "LED", "Position", "Target", "WiFi", "MQTT"};
+  tft.setTextSize(2);
+  tft.setTextColor(ST77XX_CYAN, ST77XX_BLACK);
   for (int i = 0; i < 6; i++) {
-    tft.setCursor(10, 20 + i * 36);
+    tft.setCursor(10, 4 + i * ROW_H);
     tft.print(labels[i]);
   }
 }
