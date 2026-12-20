@@ -180,9 +180,11 @@ void measureLoop() {
       break;
 
     case S_DONE:
-      ledSetDuty(0);                         // วัดครบแล้ว ปิด LED
-      Serial.println("วัดครบทุกจุด -> กลับ home");
-      enterState(S_HOMING);
+      ledSetDuty(0);
+      Serial.println("วัดครบทุกจุด -> กลับจุดเริ่มต้น");
+      targetMm = MIN_MM;
+      stepperMoveTo(targetMm);   // วิ่งกลับแบบนุ่มนวล ไม่กระชาก
+      enterState(S_IDLE);
       break;
   }
 }

@@ -44,14 +44,16 @@ static void printNetwork(int row, bool wifiOk, bool mqttOk) {
   tft.print(wifiOk ? "OK" : "--");
 
   tft.setTextColor(ST77XX_WHITE, ST77XX_BLACK);
-  tft.print("  MQTT: ");
+  tft.print(" MQTT: ");
   tft.setTextColor(mqttOk ? ST77XX_GREEN : ST77XX_RED, ST77XX_BLACK);
   tft.print(mqttOk ? "OK" : "--");
 }
 
 void displayBegin() {
   SPI.begin(PIN_TFT_SCLK, -1, PIN_TFT_MOSI, PIN_TFT_CS);  // กำหนดขา SPI เอง
+  delay(200);
   tft.init(240, 320);
+  tft.setSPISpeed(8000000);
   tft.setRotation(TFT_ROTATION);       // แนวตั้ง 240x320
   tft.fillScreen(ST77XX_BLACK);
 
