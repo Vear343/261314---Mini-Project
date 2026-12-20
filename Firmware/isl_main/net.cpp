@@ -167,10 +167,12 @@ bool netGetAbort() {
 void netClearResults() {
   publishValue(DS_TABLE, "clr");
   publishValue(DS_TABLE, "mm,mV,net\n");
+  publishValue(DS_POINT, "clr");                 // บอกหน้ากราฟให้ล้างจุดเก่า
 }
 
 void netSendPosition(float mm) {
   publishValue(DS_POS_MM, String(mm, 1));
+  publishValue(DS_POINT, String(mm, 1) + "," + String(mv) + "," + String(netMv));
 }
 
 void netSendPoint(float mm, int mv, int netMv) {

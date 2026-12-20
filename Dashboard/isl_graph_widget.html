@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>ISL graphs</title>
+<style>
+:root{--bg:#fbfaf6;--tx:#1d2330;--mut:#6b7385;--grid:#e3e0d6;--pt:#e0920b;--fit:#2457c5;--ideal:#8b93a6;--card:#fff;--bd:#dedbd0}
+@media (prefers-color-scheme:dark){:root{--bg:#141821;--tx:#e8eaf0;--mut:#9aa2b5;--grid:#262c3a;--pt:#f4b73c;--fit:#6b9cff;--ideal:#7d869b;--card:#1b202c;--bd:#2d3447}}
+*{box-sizing:border-box}
+body{margin:0;padding:14px;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Thai",sans-serif}
+h1{font-size:15px;font-weight:600;margin:0 0 2px}
+.sub{color:var(--mut);font-size:12px;margin-bottom:12px}
+.hero{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px;margin-bottom:14px}
+.n{font:600 38px/1 Georgia,"Times New Roman",serif;letter-spacing:-.5px}
+.meta{color:var(--mut);font-size:13px}
+.meta b{color:var(--tx);font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px}
+figure{margin:0;background:var(--card);border:1px solid var(--bd);border-radius:6px;padding:8px 8px 6px}
+figcaption{font-size:12px;color:var(--mut);padding:2px 4px 0}
+figcaption b{color:var(--tx);font-weight:600}
+svg{width:100%;height:auto;display:block}
+svg text{fill:var(--mut);font-size:10px}
+.lg{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--mut);padding:0 4px}
+.lg i{display:inline-block;width:14px;height:0;border-top:2px solid;vertical-align:middle;margin-right:4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0 0;font-size:13px}
+input[type=number]{width:70px;padding:4px 6px;border:1px solid var(--bd);border-radius:4px;background:var(--card);color:var(--tx)}
+details{margin-top:12px;border-top:1px solid var(--bd);padding-top:8px}
+summary{cursor:pointer;font-size:13px;color:var(--mut)}
+textarea{width:100%;height:110px;margin-top:8px;padding:8px;border:1px solid var(--bd);border-radius:4px;background:var(--card);color:var(--tx);font:12px/1.4 ui-monospace,Menlo,Consolas,monospace}
+button{padding:5px 12px;border:1px solid var(--fit);background:var(--fit);color:#fff;border-radius:4px;font-size:13px;cursor:pointer}
+button.g{background:transparent;color:var(--tx);border-color:var(--bd)}
+button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-visible{outline:2px solid var(--fit);outline-offset:2px}
+</style>
+</head>
+<body>
+<h1>กฎกำลังสองผกผันของแสง</h1>
+<div class="sub" id="status">โหมดวางข้อมูล CSV</div>
+
+<div class="hero">
+  <div class="n" id="n">--</div>
+  <div class="meta" id="meta">ต้องมีอย่างน้อย 3 จุดที่ค่าสุทธิมากกว่า 0</div>
+</div>
+
+<div class="grid">
+  <figure><svg id="c1" viewBox="0 0 400 250" role="img" aria-label="กราฟแรงดันเทียบระยะ"></svg>
+    <figcaption><b>แรงดันสุทธิกับระยะ</b></figcaption>
+    <div class="lg"><span><i style="color:var(--pt)"></i>จุดวัด</span><span><i style="color:var(--fit)"></i>เส้น fit</span><span><i style="color:var(--ideal);border-top-style:dashed"></i>ทฤษฎี n = −2</span></div></figure>
+  <figure><svg id="c2" viewBox="0 0 400 250" role="img" aria-label="กราฟแรงดันเทียบ 1 ส่วน d กำลังสอง"></svg>
+    <figcaption><b>แรงดันกับ 1/d²</b> ถ้าเป็นกฎกำลังสองผกผัน จุดเรียงเป็นเส้นตรง</figcaption>
+    <div class="lg" id="r2l"></div></figure>
+  <figure><svg id="c3" viewBox="0 0 400 250" role="img" aria-label="กราฟ log-log"></svg>
+    <figcaption><b>log–log</b> ความชันของเส้นคือเลขชี้กำลัง</figcaption>
+    <div class="lg" id="slope"></div></figure>
+</div>
+
+<div class="row">
+  <label>ระยะอ้างอิงเพิ่ม d₀ (mm) <input type="number" id="d0" value="0" step="1" min="-50" max="200"></label>
+  <span class="meta">d = ระยะราง + d₀ (ชดเชยตำแหน่ง LED จริง)</span>
+</div>
+
+<details id="csv">
+  <summary>วางข้อมูลจาก Serial (CSV)</summary>
+  <textarea id="ta" spellcheck="false" placeholder="point,60.0,812,790&#10;point,65.0,701,679&#10;รูปแบบ: mm,mV หรือ mm,mV,net"></textarea>
+  <div class="row"><button id="go">วาดกราฟ</button><button class="g" id="clr">ล้างข้อมูล</button><span class="meta" id="cnt"></span></div>
+</details>
+
+<script>
+(function(){
+'use strict';
+const DS_POINT='Point';           // ชื่อ datastream (String) ที่บอร์ดส่ง "mm,mV,net" ทีละจุด
+const $=id=>document.getElementById(id);
+let rows=[], lastTs=0;
+const bridge=(typeof BlynkBridge!=='undefined')?new BlynkBridge({logEnabled:false}):null;
+
+function parseCsv(text){
+  const out=[];
+  String(text).split(/\r?\n/).forEach(l=>{
+    const p=l.trim().split(',').map(s=>s.trim());
+    if(/^point$/i.test(p[0]))p.shift();
+    const n=p.map(Number);
+    if(n.length<2||isNaN(n[0])||isNaN(n[1])||p[0]==='')return;
+    out.push({mm:n[0],mv:n[1],net:(n.length>2&&!isNaN(n[2]))?n[2]:n[1]});
+  });
+  return out;
+}
+function linfit(xs,ys){
+  const n=xs.length;if(n<3)return null;
+  let sx=0,sy=0,sxx=0,sxy=0,syy=0;
+  for(let i=0;i<n;i++){const x=xs[i],y=ys[i];sx+=x;sy+=y;sxx+=x*x;sxy+=x*y;syy+=y*y;}
+  const den=n*sxx-sx*sx;if(!den)return null;
+  const dy=n*syy-sy*sy;
+  return{m:(n*sxy-sx*sy)/den,b:(sy-(n*sxy-sx*sy)/den*sx)/n,r2:dy?Math.pow(n*sxy-sx*sy,2)/(den*dy):1};
+}
+function ticks(a,b){
+  const r=(b-a)||1,s0=r/4,p=Math.pow(10,Math.floor(Math.log10(s0))),f=s0/p;
+  const s=(f<1.5?1:f<3?2:f<7?5:10)*p,t=[];
+  for(let v=Math.ceil(a/s-1e-9)*s;v<=b+1e-9;v+=s)t.push(+v.toFixed(10));
+  return t;
+}
+const fmt=v=>String(+v.toPrecision(3));
+
+function chart(svg,pts,lines,xl,yl,o){
+  o=o||{};
+  const W=400,H=250,L=46,R=10,T=10,B=36;
+  if(!pts.length){svg.innerHTML='<text x="200" y="125" text-anchor="middle" font-size="12">ยังไม่มีข้อมูล</text>';return;}
+  const xs=pts.map(p=>p.x),ys=pts.map(p=>p.y);
+  lines.forEach(l=>{xs.push(l.x1,l.x2);ys.push(l.f(l.x1),l.f(l.x2));});
+  let x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+  if(o.x0)x0=0;if(o.y0)y0=Math.min(0,y0);
+  const px=(x1-x0||1)*.05,py=(y1-y0||1)*.06;
+  if(!o.x0)x0-=px;x1+=px;if(!o.y0)y0-=py;y1+=py;
+  const sx=v=>L+(v-x0)/(x1-x0)*(W-L-R),sy=v=>H-B-(v-y0)/(y1-y0)*(H-T-B);
+  let s='';
+  ticks(x0,x1).forEach(t=>{s+=`<line x1="${sx(t)}" y1="${T}" x2="${sx(t)}" y2="${H-B}" stroke="var(--grid)"/><text x="${sx(t)}" y="${H-B+13}" text-anchor="middle">${fmt(t)}</text>`;});
+  ticks(y0,y1).forEach(t=>{s+=`<line x1="${L}" y1="${sy(t)}" x2="${W-R}" y2="${sy(t)}" stroke="var(--grid)"/><text x="${L-5}" y="${sy(t)+3}" text-anchor="end">${fmt(t)}</text>`;});
+  s+=`<text x="${(L+W-R)/2}" y="${H-5}" text-anchor="middle">${xl}</text>`;
+  s+=`<text transform="translate(11 ${(T+H-B)/2}) rotate(-90)" text-anchor="middle">${yl}</text>`;
+  lines.forEach(l=>{
+    let d='';for(let i=0;i<=40;i++){const x=l.x1+(l.x2-l.x1)*i/40;d+=(i?'L':'M')+sx(x).toFixed(1)+' '+sy(l.f(x)).toFixed(1);}
+    s+=`<path d="${d}" fill="none" stroke="${l.c}" stroke-width="1.8"${l.dash?' stroke-dasharray="5 4"':''}/>`;
+  });
+  pts.forEach(p=>{s+=`<circle cx="${sx(p.x).toFixed(1)}" cy="${sy(p.y).toFixed(1)}" r="3.4" fill="var(--pt)" stroke="var(--bg)" stroke-width=".8"/>`;});
+  svg.innerHTML=s;
+}
+
+function render(){
+  const d0=parseFloat($('d0').value)||0;
+  $('cnt').textContent=rows.length+' จุด';
+  const P=rows.map(r=>({d:r.mm+d0,v:r.net})).filter(p=>p.d>0&&p.v>0);
+  const f=linfit(P.map(p=>Math.log10(p.d)),P.map(p=>Math.log10(p.v)));
+  if(!f){
+    $('n').textContent='--';$('meta').textContent='ต้องมีอย่างน้อย 3 จุดที่ค่าสุทธิมากกว่า 0';
+    ['c1','c2','c3'].forEach(i=>chart($(i),[],[],'',''));$('r2l').textContent='';$('slope').textContent='';return;
+  }
+  const dmin=Math.min(...P.map(p=>p.d)),dmax=Math.max(...P.map(p=>p.d));
+  const k2=P.reduce((a,p)=>a+p.v*p.d*p.d,0)/P.length;
+  const f2=linfit(P.map(p=>1e4/(p.d*p.d)),P.map(p=>p.v));
+  const err=Math.abs(f.m+2)/2*100;
+  $('n').textContent='n = '+f.m.toFixed(2);
+  $('meta').innerHTML=`R² = <b>${f.r2.toFixed(4)}</b> · คลาดจากทฤษฎี (−2) <b>${err.toFixed(1)}%</b> · ${P.length} จุด`;
+  chart($('c1'),P.map(p=>({x:p.d,y:p.v})),[
+    {f:x=>Math.pow(10,f.b)*Math.pow(x,f.m),x1:dmin,x2:dmax,c:'var(--fit)'},
+    {f:x=>k2/(x*x),x1:dmin,x2:dmax,c:'var(--ideal)',dash:1}],'ระยะ d (mm)','mV สุทธิ',{y0:1});
+  if(f2){
+    const xa=1e4/(dmax*dmax),xb=1e4/(dmin*dmin);
+    chart($('c2'),P.map(p=>({x:1e4/(p.d*p.d),y:p.v})),[{f:x=>f2.m*x+f2.b,x1:xa,x2:xb,c:'var(--fit)'}],'10⁴ / d² (mm⁻²)','mV สุทธิ',{x0:1,y0:1});
+    $('r2l').innerHTML=`<span>R² ของเส้นตรง = <b>${f2.r2.toFixed(4)}</b></span>`;
+  }
+  chart($('c3'),P.map(p=>({x:Math.log10(p.d),y:Math.log10(p.v)})),[{f:x=>f.m*x+f.b,x1:Math.log10(dmin),x2:Math.log10(dmax),c:'var(--fit)'}],'log₁₀ d','log₁₀ mV');
+  $('slope').innerHTML=`<span>ความชัน = <b>${f.m.toFixed(3)}</b></span>`;
+}
+
+// ----- โหมด Blynk: รับจุดสดจาก datastream "Point" -----
+function persist(){if(bridge)bridge.setStorageItem('device','isl_rows',{rows:rows,lastTs:lastTs}).catch(()=>{});}
+function onVal(v){
+  if(!v||String(v.label).toLowerCase()!==DS_POINT.toLowerCase()||v.value==null)return;
+  if(v.lastUpdated&&v.lastUpdated<=lastTs)return;      // กันนับซ้ำตอนโหลดหน้า
+  lastTs=v.lastUpdated||Date.now();
+  if(String(v.value).trim()==='clr')rows=[];else rows=rows.concat(parseCsv(v.value));
+  persist();render();
+}
+function theme(t){
+  if(!t)return;const r=document.documentElement.style;
+  if(t.background)r.setProperty('--bg',t.background);
+  if(t.textPrimary)r.setProperty('--tx',t.textPrimary);
+  if(t.brand)r.setProperty('--fit',t.brand);
+}
+async function boot(){
+  $('status').textContent='เชื่อมกับ Blynk · รับจุดวัดสดจาก datastream "'+DS_POINT+'"';
+  bridge.setCallbacks({onValueUpdated:onVal,onThemeUpdated:theme});
+  theme(await bridge.getTheme().catch(()=>null));
+  const s=await bridge.getStorageItem('device','isl_rows').catch(()=>null);
+  if(s&&Array.isArray(s.rows)){rows=s.rows;lastTs=s.lastTs||0;}
+  const vals=await bridge.getValues().catch(()=>[]);
+  (vals||[]).forEach(onVal);
+  render();
+}
+
+$('go').onclick=()=>{rows=parseCsv($('ta').value);render();};
+$('clr').onclick=()=>{rows=[];$('ta').value='';persist();render();};
+$('d0').oninput=render;
+render();
+if(bridge)boot();else $('csv').open=true;
+})();
+</script>
+</body>
+</html>
