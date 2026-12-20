@@ -64,7 +64,7 @@ void stepperUpdate(){
       homed = true;
       stepper1.disableOutputs();
       At_target = true;
-      Serial.println("Homed: positon = 60mm");
+      Serial.printf("Homed: position = %.0f mm\n", MIN_MM);
     }else if (stepper1.currentPosition() < -mmToStep(MAX_MM + 20)){
       homing = false; // วิ่งไกลเกินรางแล้วยังไม่เจอสวิตช์
       stepper1.disableOutputs();

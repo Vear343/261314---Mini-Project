@@ -28,7 +28,7 @@
 // --------- Calibrate Stepper Motor ---------
 #define STEPS_PER_MM        256.0f  // ก้าวต่อมิล
 #define MAX_MM              200.0f  // ระยะปลายราง
-#define MIN_MM              60.0f   // ระยะ
+#define MIN_MM              60.0f   // ระยะขั้นต่ำจาก led
 #define HOMING_SPD          400     // ความเร็วตอนวิ่งหา limit switch
 #define STEPPER_INVERT_DIR  true    // กลับทิศการหมุน
 
