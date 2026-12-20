@@ -46,6 +46,8 @@
 #define DS_POS_MM        "Position mm"
 #define DS_LIGHT_MV      "Light mV"
 #define DS_TABLE         "Table"
+#define DS_EXPONENT      "Exponent"
+#define DS_ABORT         "Abort"
 // เช็คสถานะ wifi ขึ้น Blynk IoT (ส่งค่า)
 #define DS_STATUS        "Status"
 #define STATUS_EVERY_MS  30000   // ส่งทุก 30 วินาที

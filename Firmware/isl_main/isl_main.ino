@@ -30,10 +30,16 @@ float pointMm(int i) { return START_MM + i * STEP_MM; }
 // ---------- ตัวแปรของค่าเซ็นเซอร์ ----------
 unsigned long prePrint = 0;
 
+int   darkMv   = 0;   // mV ตอนปิด LED (แสงพื้นหลัง)
+bool  darkPhase  = false;
 int   lastMv   = 0;   // mV เฉลี่ยล่าสุดจากเซ็นเซอร์ (จอและ Serial ใช้ค่านี้)
 int   lastRaw  = 0;   // raw เฉลี่ยล่าสุด (ใช้เช็กอิ่มตัว)
 float posMm    = -1;  // -1 = ยังไม่มีข้อมูล
 float targetMm = -1;
+
+// ตัวแปรสำหรับคำนวณเลขชี้กำลังบนบอร์ด แล้วโชว์เป็นไฮไลต์ตอนสาธิต
+float dArr[NUM_POINTS], vArr[NUM_POINTS];
+int   nRec = 0;
 
 // ---------- State Machine ของการวัด ----------
 enum State { S_HOMING, S_IDLE, S_MOVE, S_SETTLE, S_READ, S_DONE };
@@ -95,12 +101,7 @@ void handleSerial() {
   } else if (s.equalsIgnoreCase("x")) {
     // หยุดฉุกเฉินระหว่างวัด: ชะลอมอเตอร์ให้หยุด ปิด LED แล้วกลับ IDLE
     // (ตำแหน่งยังถูกต้อง จึงไม่ต้อง homing ใหม่ แต่ถ้าไม่วัดอยู่คำสั่งนี้ไม่ทำอะไร)
-    if (measuring()) {
-      stepperStop();
-      ledSetDuty(0);
-      enterState(S_IDLE);
-      Serial.println("aborted");
-    }
+    abortMeasure();
   } else if (measuring()) {
     // ระหว่างวัดล็อก LED ไว้ ปฏิเสธคำสั่งตัวเลข เพื่อให้ความสว่างคงที่ทุกจุด
     Serial.println("busy: กำลังวัด (x = หยุด)");
@@ -149,10 +150,14 @@ void measureLoop() {
       if (startCmd) {
         if (!stepperHomed()) {
           Serial.println("เริ่มไม่ได้: ยังไม่ได้ homing");
+        } else if (stepperBusy()) {
+          Serial.println("เริ่มไม่ได้: มอเตอร์ยังไม่หยุด");
         } else {
           pointIdx = 0;
-          ledSetDuty(MEASURE_DUTY);          // ล็อกความสว่างให้คงที่ตลอดการวัด
-          netClearResults();                 // ล้างตารางบน dashboard
+          nRec = 0;                 // เริ่มเก็บจุดใหม่สำหรับ fit
+          darkPhase  = true;
+          ledSetDuty(0); // ล็อกความสว่างให้คงที่ตลอดการวัด
+          netClearResults();        // ล้างตารางบน dashboard
           enterState(S_MOVE);
         }
       }
@@ -170,9 +175,19 @@ void measureLoop() {
       break;
 
     case S_READ:
-      if (newSample) {                       // ได้ค่าเฉลี่ยชุดใหม่ที่เก็บหลังนิ่งแล้ว
+      if (newSample) {  // ได้ค่าเฉลี่ยชุดใหม่ที่เก็บหลังนิ่งแล้ว
+        if (darkPhase ){  // รอบแรก: เก็บค่ามืด แล้วเปิด LED เริ่ม sweep
+          darkMv = lastMv;
+          darkPhase = false;
+          Serial.printf("dark,%d\n", darkMv);
+          ledSetDuty(MEASURE_DUTY);
+          enterState(S_MOVE);                // จุดแรก = ตำแหน่งปัจจุบัน ผ่านไป S_SETTLE รอ LED นิ่ง
+          break;
+        }
         if (sensorIsSaturated(lastRaw)) Serial.println("เตือน: เซ็นเซอร์อิ่มตัวที่จุดนี้");
-        netSendPoint(stepperPositionMM(), lastMv);
+        int netMv = lastMv - darkMv;
+        recordPoint(stepperPositionMM(), netMv);        // ข้อ 3
+        netSendPoint(stepperPositionMM(), lastMv, netMv);
         pointIdx++;
         if (pointIdx >= NUM_POINTS) enterState(S_DONE);
         else                        enterState(S_MOVE);
@@ -180,12 +195,48 @@ void measureLoop() {
       break;
 
     case S_DONE:
+      float n, r2;
+      if (fitExponent(n, r2)) {
+        Serial.printf("exponent,%.3f,R2,%.4f\n", n, r2);
+        netSendExponent(n, r2);
+      }
+      ledSetDuty(0);
       ledSetDuty(0);
       Serial.println("วัดครบทุกจุด -> กลับจุดเริ่มต้น");
       targetMm = MIN_MM;
       enterState(S_HOMING);
       break;
   }
+}
+
+void recordPoint(float mm, int netMv) {
+  if (nRec < NUM_POINTS) { dArr[nRec] = mm; vArr[nRec] = netMv; nRec++; }
+}
+
+// ความชันของ ln(V) เทียบกับ ln(d) ข้ามจุดที่ V>0 และไม่อิ่มตัว
+bool fitExponent(float &n, float &r2) {
+  double sx=0, sy=0, sxx=0, sxy=0, syy=0; int k=0;
+  for (int i = 0; i < nRec; i++) {
+    if (vArr[i] <= 0) continue;
+    double x = log(dArr[i]), y = log(vArr[i]);
+    sx+=x; sy+=y; sxx+=x*x; sxy+=x*y; syy+=y*y; k++;
+  }
+  if (k < 3) return false;
+  double den = k*sxx - sx*sx, num = k*sxy - sx*sy;
+  if (den == 0) return false;
+  n = num / den;
+  double rr = num / sqrt(den * (k*syy - sy*sy));
+  r2 = rr * rr;
+  return true;
+}
+
+void abortMeasure() {
+  if (!measuring()) return;
+  targetMm = -1;     // จอแสดง -- เพราะไม่มีเป้าหมายแล้ว
+  stepperStop();
+  ledSetDuty(0);
+  enterState(S_IDLE);
+  Serial.println("aborted");
 }
 
 void setup() {
@@ -218,6 +269,7 @@ void loop() {
   if (netGetHome() && state == S_IDLE) {
     enterState(S_HOMING);
   }
+  if (netGetAbort()) abortMeasure();
   startRequested = false;
 
   // ---------- เซ็นเซอร์ ----------

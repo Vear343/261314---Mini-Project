@@ -21,6 +21,7 @@ static bool hasDuty   = false;
 static bool hasTarget = false;
 static bool hasStart  = false;
 static bool hasHome   = false;
+static bool hasAbort  = false;
 
 // ---------- Publish ----------
 static void publishValue(const char *name, const String &value) {
@@ -63,6 +64,11 @@ static void onMessage(char *topic, byte *payload, unsigned int length) {
       hasHome = true;                         
       publishValue(DS_HOME, "0");             
     }                                         
+  } else if (t == "downlink/ds/" DS_ABORT) {
+    if (value.toInt() == 1) {
+      hasAbort = true;
+      publishValue(DS_ABORT, "0");     // คืนปุ่มเป็น 0
+    }
   }
 
 }
@@ -151,21 +157,31 @@ bool netGetHome() {
   return true;
 }
 
+bool netGetAbort() {
+  if (!hasAbort) return false;
+  hasAbort = false;
+  return true;
+}
+
 // ---------- ส่งข้อมูล ----------
 void netClearResults() {
   publishValue(DS_TABLE, "clr");
-  publishValue(DS_TABLE, "mm,mV\n");
+  publishValue(DS_TABLE, "mm,mV,net\n");
 }
 
 void netSendPosition(float mm) {
   publishValue(DS_POS_MM, String(mm, 1));
 }
 
-void netSendPoint(float mm, int mv) {
-  Serial.printf("point,%.1f,%d\n", mm, mv);   // สำรองไว้ใน Serial เผื่อเน็ตหลุด
-  publishValue(DS_TABLE, String(mm, 1) + "," + String(mv) + "\n");
+void netSendPoint(float mm, int mv, int netMv) {
+  Serial.printf("point,%.1f,%d,%d\n", mm, mv, netMv);   // CSV สำรอง คัดลอกไปทำกราฟได้
+  publishValue(DS_TABLE, String(mm, 1) + "," + String(mv) + "," + String(netMv) + "\n");
   publishValue(DS_POS_MM, String(mm, 1));
   publishValue(DS_LIGHT_MV, String(mv));
+}
+
+void netSendExponent(float n, float r2) { 
+  publishValue(DS_EXPONENT, String(n, 2));
 }
 
 // ---------- สถานะ ----------
