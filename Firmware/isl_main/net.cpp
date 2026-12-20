@@ -20,6 +20,7 @@ static float newTarget = 0;
 static bool hasDuty   = false;
 static bool hasTarget = false;
 static bool hasStart  = false;
+static bool hasHome   = false;
 
 // ---------- Publish ----------
 static void publishValue(const char *name, const String &value) {
@@ -57,6 +58,11 @@ static void onMessage(char *topic, byte *payload, unsigned int length) {
     hasTarget = true;
   } else if (t == "downlink/ds/" DS_START) {
     if (value.toInt() == 1) hasStart = true;
+  } else if (t == "downlink/ds/" DS_HOME) {
+    if (value.toInt() == 1) {                 
+      hasHome = true;                         
+      publishValue(DS_HOME, "0");             
+    }                                         
   }
 
 }
@@ -136,6 +142,12 @@ bool netGetTarget(float &mm) {
 bool netGetStart() {
   if (!hasStart) return false;
   hasStart = false;
+  return true;
+}
+
+bool netGetHome() {
+  if (!hasHome) return false;
+  hasHome = false;
   return true;
 }
 

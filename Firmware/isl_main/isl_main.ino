@@ -214,6 +214,9 @@ void loop() {
     stepperMoveTo(targetMm);                 // เลื่อนรางมือจาก dashboard (เฉพาะตอน IDLE)
   }
   startCmd = netGetStart() || startRequested;
+  if (netGetHome() && state == S_IDLE) {
+    enterState(S_HOMING);
+  }
   startRequested = false;
 
   // ---------- เซ็นเซอร์ ----------

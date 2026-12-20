@@ -41,6 +41,7 @@
 #define DS_LED_DUTY      "LED Duty"
 #define DS_TARGET_MM     "Target mm"
 #define DS_START         "Start"
+#define DS_HOME          "Home"
 // publish (ส่งค่า)      : ds/<ชื่อ>
 #define DS_POS_MM        "Position mm"
 #define DS_LIGHT_MV      "Light mV"

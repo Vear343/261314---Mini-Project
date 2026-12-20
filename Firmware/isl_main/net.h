@@ -14,6 +14,7 @@ void netLoop();
 bool netGetDuty(int &duty);      // ความสว่าง LED 0-255
 bool netGetTarget(float &mm);    // ระยะที่ต้องการให้สเต็ปเปอร์ไป
 bool netGetStart();              // กดปุ่มเริ่มวัด
+bool netGetHome();               // กดปุ่ม homing ใหม่
 
 // ---------- ส่งข้อมูล ----------
 void netClearResults();                // เรียกก่อนเริ่มวัดรอบใหม่
