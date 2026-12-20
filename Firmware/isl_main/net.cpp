@@ -172,12 +172,12 @@ void netClearResults() {
 
 void netSendPosition(float mm) {
   publishValue(DS_POS_MM, String(mm, 1));
-  publishValue(DS_POINT, String(mm, 1) + "," + String(mv) + "," + String(netMv));
 }
 
 void netSendPoint(float mm, int mv, int netMv) {
   Serial.printf("point,%.1f,%d,%d\n", mm, mv, netMv);   // CSV สำรอง คัดลอกไปทำกราฟได้
   publishValue(DS_TABLE, String(mm, 1) + "," + String(mv) + "," + String(netMv) + "\n");
+  publishValue(DS_POINT, String(mm, 1) + "," + String(mv) + "," + String(netMv));   // ให้หน้ากราฟ HTML
   publishValue(DS_POS_MM, String(mm, 1));
   publishValue(DS_LIGHT_MV, String(mv));
 }
