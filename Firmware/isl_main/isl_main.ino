@@ -184,6 +184,10 @@ void measureLoop() {
           enterState(S_MOVE);                // จุดแรก = ตำแหน่งปัจจุบัน ผ่านไป S_SETTLE รอ LED นิ่ง
           break;
         }
+        if (lightTooLow(lastMv)) {           // LED เปิดแล้วแต่แสงต่ำกว่าเกณฑ์ -> LED/เซ็นเซอร์มีปัญหา
+          abortLowLight(lastMv);
+          break;
+        }
         if (sensorIsSaturated(lastRaw)) Serial.println("เตือน: เซ็นเซอร์อิ่มตัวที่จุดนี้");
         int netMv = lastMv - darkMv;
         recordPoint(stepperPositionMM(), netMv);        // ข้อ 3
@@ -237,6 +241,16 @@ void abortMeasure() {
   ledSetDuty(0);
   enterState(S_IDLE);
   Serial.println("aborted");
+}
+
+bool lightTooLow(int mv) {
+  return mv < LIGHT_MIN_MV;
+}
+
+void abortLowLight(int mv) {
+  Serial.printf("ABORT: แสงต่ำเกินเกณฑ์ (%d mV < %d mV) ที่ %.1f mm\n",
+                mv, LIGHT_MIN_MV, stepperPositionMM());
+  abortMeasure();
 }
 
 void setup() {
@@ -297,12 +311,18 @@ void loop() {
   // ส่งตำแหน่งขึ้น Blynk เมื่อเปลี่ยน (ระหว่างวิ่งส่งทุก 1 วินาที, พอหยุดส่งค่าสุดท้ายทันที)
   static float lastSentPos = -999;
   static unsigned long lastPosSend = 0;
+  static unsigned long lastLightSend = 0;
   bool posChanged = (posMm >= 0) && (fabs(posMm - lastSentPos) >= 0.1f);
   if (posChanged && (!stepperBusy() || now - lastPosSend >= 1000)) {
     lastSentPos = posMm;
     lastPosSend = now;
     netSendPosition(posMm);
   }
+  if (now - lastLightSend >= 1000) {
+    lastLightSend = now;
+    netSendLight(lastMv);
+  }
 
   displayUpdate(lastMv, ledGetDuty(), posMm, targetMm,
-                state == S_HOMING, netWifiOk(), netMqttOk());}
+                state == S_HOMING, netWifiOk(), netMqttOk());
+}

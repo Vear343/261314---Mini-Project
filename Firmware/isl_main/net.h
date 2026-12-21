@@ -19,6 +19,7 @@ bool netGetAbort();              // กดปุ่มหยุดวัด
 
 // ---------- ส่งข้อมูล ----------
 void netClearResults();                           // เรียกก่อนเริ่มวัดรอบใหม่
+void netSendLight(int mv);                        // ค่าแสงสด (mV)
 void netSendPosition(float mm);                   // ระยะปัจจุบัน
 void netSendPoint(float mm, int mv, int netMv);   // ผลวัด 1 จุด (เว้นอย่างน้อย 1 วินาทีต่อจุด)
 void netSendExponent(float n, float r2);          // เลขชี้กำลังที่ fit ได้หลัง sweep

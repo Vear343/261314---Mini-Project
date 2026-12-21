@@ -35,7 +35,7 @@ button:focus-visible,input:focus-visible,summary:focus-visible,textarea:focus-vi
 </head>
 <body>
 <h1>กฎกำลังสองผกผันของแสง</h1>
-<div class="sub" id="status">โหมดวางข้อมูล CSV</div>
+<div class="sub" id="status">โหมดวางข้อมูล CSV · v3</div>
 
 <div class="hero">
   <div class="n" id="n">--</div>
@@ -73,14 +73,20 @@ const $=id=>document.getElementById(id);
 let rows=[], lastTs=0;
 const bridge=(typeof BlynkBridge!=='undefined')?new BlynkBridge({logEnabled:false}):null;
 
+const info={lines:0,first:''};
+const NUM='(-?\\d+(?:\\.\\d+)?)',SEP='\\s*[,;\\t]\\s*';
+const RE_POINT=new RegExp('point'+SEP+NUM+SEP+NUM+'(?:'+SEP+NUM+')?','i');   // เจอตรงไหนของบรรทัดก็ได้ (ข้ามเวลา/สี/ข้อความนำหน้า)
+const RE_PLAIN=new RegExp('^\\s*'+NUM+SEP+NUM+'(?:'+SEP+NUM+')?\\s*$');      // บรรทัดตัวเลขล้วน mm,mV[,net]
 function parseCsv(text){
-  const out=[];
+  const out=[];info.lines=0;info.first='';
   String(text).split(/\r?\n/).forEach(l=>{
-    const p=l.trim().split(',').map(s=>s.trim());
-    if(/^point$/i.test(p[0]))p.shift();
-    const n=p.map(Number);
-    if(n.length<2||isNaN(n[0])||isNaN(n[1])||p[0]==='')return;
-    out.push({mm:n[0],mv:n[1],net:(n.length>2&&!isNaN(n[2]))?n[2]:n[1]});
+    l=l.replace(/\u001b\[[0-9;]*m/g,'').replace(/^\uFEFF/,'');   // ตัดรหัสสีจากเทอร์มินัล
+    if(!l.trim())return;
+    info.lines++;if(!info.first)info.first=l.trim().slice(0,60);
+    const m=RE_POINT.exec(l)||RE_PLAIN.exec(l);
+    if(!m)return;                                                // บรรทัดอื่น เช่น dark,50 / state -> ... / หัวตาราง
+    const mm=+m[1],mv=+m[2];
+    out.push({mm:mm,mv:mv,net:(m[3]!==undefined)?+m[3]:mv});
   });
   return out;
 }
@@ -130,7 +136,9 @@ function render(){
   const P=rows.map(r=>({d:r.mm+d0,v:r.net})).filter(p=>p.d>0&&p.v>0);
   const f=linfit(P.map(p=>Math.log10(p.d)),P.map(p=>Math.log10(p.v)));
   if(!f){
-    $('n').textContent='--';$('meta').textContent='ต้องมีอย่างน้อย 3 จุดที่ค่าสุทธิมากกว่า 0';
+    const bad=rows.length-P.length;
+    $('n').textContent='--';
+    $('meta').textContent=rows.length?('อ่านได้ '+rows.length+' จุด แต่ใช้ได้ '+P.length+' จุด'+(bad?(' ('+bad+' จุดค่าสุทธิ ≤ 0 ตรวจค่ามืด/แสง)'):'')+' · ต้องมีอย่างน้อย 3 จุด'):(info.lines?('อ่านได้ 0 จุด จาก '+info.lines+' บรรทัด · บรรทัดแรกที่เห็น: "'+info.first+'" · ต้องมี point,mm,mV,net'):'ยังไม่มีข้อมูล · วางบรรทัด point,mm,mV,net แล้วกด "วาดกราฟ"');
     ['c1','c2','c3'].forEach(i=>chart($(i),[],[],'',''));$('r2l').textContent='';$('slope').textContent='';return;
   }
   const dmin=Math.min(...P.map(p=>p.d)),dmax=Math.max(...P.map(p=>p.d));
@@ -167,7 +175,7 @@ function theme(t){
   if(t.brand)r.setProperty('--fit',t.brand);
 }
 async function boot(){
-  $('status').textContent='เชื่อมกับ Blynk · รับจุดวัดสดจาก datastream "'+DS_POINT+'"';
+  $('status').textContent='เชื่อมกับ Blynk · รับจุดวัดสดจาก datastream "'+DS_POINT+'" · v3';
   bridge.setCallbacks({onValueUpdated:onVal,onThemeUpdated:theme});
   theme(await bridge.getTheme().catch(()=>null));
   const s=await bridge.getStorageItem('device','isl_rows').catch(()=>null);
